@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded pull request runs, but let a run on main finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Every job installs uv on the runner, which provisions the Python version in
 # .python-version and the locked dependencies from uv.lock.
