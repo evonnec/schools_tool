@@ -4,87 +4,20 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Cancel superseded pull request runs, but let a run on main finish.
+  # one group per PR, and one per commit on main: superseded PR runs are
+  # cancelled, but back-to-back merges to main each finish
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Every job installs uv on the runner, which provisions the Python version in
-# .python-version and the locked dependencies from uv.lock.
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: true
-          cache-python: true
-      - run: uv sync --locked
-      - run: uv run pytest
-
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: true
-          cache-python: true
-      - run: uv sync --locked
-      - run: uv run ruff check --output-format=github
-
-  typecheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: true
-          cache-python: true
-      - run: uv sync --locked
-      - run: uv run mypy
-
-  format:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: true
-          cache-python: true
-      - run: uv sync --locked
-      - run: uv run ruff format --check --diff
-
-  # Builds the sdist and wheel on every change so packaging breaks show up in
-  # review, not at release time. Releases themselves are in release.yml.
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: true
-          cache-python: true
-      - run: uv build
-      - name: Search with the installed wheel and its bundled data
-        run: uv run --isolated --no-project --with dist/*.whl schools-tool search kuskokwim | grep "TOP OF THE KUSKOKWIM SCHOOL"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dist
-          path: dist/
-          if-no-files-found: error
+  ci:
+    uses: evonnec/ci/.github/workflows/python-ci.yml@v1
+    with:
+      # search with the installed wheel and its bundled data
+      smoke-command: '"$SMOKE_BIN/schools-tool" search kuskokwim | grep "TOP OF THE KUSKOKWIM SCHOOL"'

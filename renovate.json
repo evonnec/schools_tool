@@ -1,17 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended",
-    "group:allNonMajor",
-    "schedule:monthly"
-  ],
-  "osvVulnerabilityAlerts": true,
-  "packageRules": [
-    {
-      "description": "Python version bumps get their own PR, so a failing one doesn't hold back other updates",
-      "matchDepNames": ["python"],
-      "groupName": "Python version",
-      "groupSlug": "python-version"
-    }
-  ]
+  "extends": ["github>evonnec/ci//renovate/default"]
 }
